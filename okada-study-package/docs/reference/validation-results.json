@@ -1,0 +1,32 @@
+{
+  "original_hashes": 23,
+  "python_ast_equal": 10,
+  "comment_only_files": 11,
+  "javascript_syntax": "pass",
+  "original_study_api_equivalence": 5,
+  "extra_insert_update_readback": "pass",
+  "missing_required_and_wrong_ui_endpoint": "400 confirmed",
+  "connection_error": "Incorrect number of bindings supplied. The current statement uses 1, and there are 2 supplied.",
+  "poles_counts": {
+    "3": 435,
+    "3.0": 672
+  },
+  "excel_repeat_import_counts_and_extra_retention": "pass",
+  "excel_valid_model_rows_equal_db_counts": {
+    "Sheet1": 496,
+    "Sheet2": 3161,
+    "Sheet3": 9011,
+    "Sheet4": 870,
+    "Sheet5": 929,
+    "Sheet6": 2958,
+    "Sheet7": 768,
+    "Sheet8": 2223,
+    "Sheet9": 858,
+    "Sheet10": 164
+  },
+  "privacy_pattern_hits": [],
+  "privacy_metadata": "Excel lastModifiedBy and PDF Author contain personal names; retained unchanged",
+  "duplicate_db_identical": true,
+  "generated_markdown_links_checked": 114,
+  "generated_markdown_files_checked": 18
+}

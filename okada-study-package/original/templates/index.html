@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>遮断器選定システム</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Meiryo", "Yu Gothic", sans-serif; font-size: 15px; background: #f0f0f0; }
+
+/* ヘッダー */
+#header {
+  background: #2c5f8a; color: #fff;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px; height: 46px;
+}
+#header .title { font-size: 18px; font-weight: bold; }
+#close-btn {
+  background: #d0d0d0; color: #444; border: none;
+  width: 30px; height: 30px; line-height: 1;
+  cursor: pointer; border-radius: 3px; font-size: 16px;
+}
+#close-btn:hover { background: #bbb; }
+
+/* タブバー */
+#tabbar {
+  background: #d0d8e0; display: flex; align-items: center;
+  padding: 6px 10px; gap: 5px; border-bottom: 1px solid #aaa;
+}
+.tab {
+  padding: 6px 18px; background: #fff; border: 1px solid #aaa;
+  cursor: pointer; border-radius: 4px 4px 0 0; font-size: 15px;
+}
+.tab.active { background: #2c5f8a; color: #fff; border-color: #2c5f8a; }
+#type-tabs { display: flex; gap: 5px; }
+
+/* メインレイアウト */
+#main { display: flex; height: calc(100vh - 92px); }
+
+/* 左パネル（フィルター） */
+#left-panel {
+  width: 322px; min-width: 300px; background: #f8f8f8;
+  border-right: 1px solid #ccc; padding: 14px 22px;
+  overflow-y: auto; overflow-x: hidden;
+}
+.filter-section { margin-bottom: 14px; }
+.filter-label {
+  font-weight: bold; font-size: 14px; color: #333;
+  margin-bottom: 5px; display: block;
+}
+select, input[type=number] {
+  width: 100%; padding: 7px 9px; border: 1px solid #bbb;
+  border-radius: 4px; font-size: 15px; background: #fff;
+}
+select:disabled { background: #eee; color: #999; }
+
+/* 右パネル（候補一覧 + 詳細） */
+#right-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* 候補一覧 */
+#candidates-area {
+  border-bottom: 1px solid #ccc; padding: 10px 14px;
+  background: #fff; max-height: 40%; overflow-y: auto;
+}
+#candidates-area h3 { font-size: 15px; color: #555; margin-bottom: 8px; }
+#candidates-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.candidate-card {
+  border: 1px solid #2c5f8a; border-radius: 5px; padding: 8px 14px;
+  cursor: pointer; font-size: 15px; background: #eaf2fb;
+  transition: background 0.15s;
+}
+.candidate-card:hover { background: #2c5f8a; color: #fff; }
+.candidate-card.selected { background: #2c5f8a; color: #fff; }
+#no-result { color: #999; font-size: 15px; padding: 5px; }
+
+/* 詳細情報 */
+#detail-area { flex: 1; overflow-y: auto; padding: 14px 18px; background: #fff; }
+#model-title { font-size: 21px; font-weight: bold; color: #1a3a5c; max-width: 900px; margin: 0 auto 12px; }
+
+/* 仕様書形式のスペックシート */
+table.spec-sheet { width: 100%; max-width: 900px; margin: 0 auto; border-collapse: collapse; font-size: 16px; }
+table.spec-sheet tr { border-bottom: 1px dotted #999; }
+table.spec-sheet th {
+  width: 230px; text-align: left; vertical-align: top;
+  padding: 10px 10px; font-weight: bold; white-space: nowrap;
+}
+table.spec-sheet td { padding: 10px 10px; line-height: 1.7; }
+#placeholder { color: #aaa; font-size: 16px; margin-top: 40px; text-align: center; }
+
+/* 項目追加フォーム */
+#add-item-box {
+  max-width: 900px; margin: 18px auto 0; padding: 10px 14px;
+  border: 1px dashed #2c5f8a; border-radius: 5px; background: #f5f9fd;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+#add-item-box .box-label { font-size: 14px; font-weight: bold; color: #2c5f8a; width: 100%; }
+#add-item-box input { flex: 1; min-width: 140px; padding: 7px 9px; border: 1px solid #bbb; border-radius: 4px; font-size: 15px; }
+#add-item-box button { padding: 7px 18px; background: #2c5f8a; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 15px; }
+#add-col-msg { font-size: 13px; color: #2c7a2c; width: 100%; }
+
+/* Excelアップロード */
+#upload-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid #ccc; }
+#upload-box input[type=file] { font-size: 13px; margin-bottom: 6px; width: 100%; }
+#btn-upload {
+  width: 100%; padding: 8px; background: #2c5f8a; color: #fff;
+  border: none; border-radius: 4px; cursor: pointer; font-size: 15px;
+}
+#upload-msg { font-size: 13px; color: #2c7a2c; display: block; margin-top: 5px; }
+
+/* 右下ボタン */
+#action-btns {
+  padding: 8px 14px; background: #f0f0f0; border-top: 1px solid #ccc;
+  display: flex; gap: 10px; justify-content: flex-end;
+}
+.action-btn {
+  padding: 7px 20px; border: 1px solid #2c5f8a; background: #2c5f8a;
+  color: #fff; border-radius: 4px; cursor: pointer; font-size: 15px;
+}
+.action-btn:disabled { background: #aaa; border-color: #aaa; cursor: default; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <span class="title">遮断器選定システム</span>
+  <button id="close-btn" title="閉じる">×</button>
+</div>
+
+<div id="tabbar">
+  <span id="type-tabs"></span><!-- Sheet1のdevice_typeの種類ぶん自動生成 -->
+</div>
+
+<div id="main">
+  <!-- 左：フィルター -->
+  <div id="left-panel">
+
+    <div class="filter-section">
+      <span class="filter-label">【メーカー選択】</span>
+      <select id="f-marker"><option value="">すべて</option></select>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【極数】</span>
+      <select id="f-poles"><option value="">すべて</option></select>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【フレーム [AF]】</span>
+      <select id="f-frame"><option value="">すべて</option></select>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【トリップ [AT]】</span>
+      <select id="f-trip"><option value="">すべて</option></select>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【使用電圧】</span>
+      <select id="f-voltage"><option value="">すべて</option></select>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【必要遮断容量 kA】</span>
+      <input type="number" id="f-capacity" placeholder="例: 50" min="0" step="0.5">
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【接続方式】</span>
+      <select id="f-conn"><option value="">すべて</option></select>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label">【内部付属装置】</span>
+      <select id="f-acc"><option value="">すべて</option></select>
+    </div>
+
+    <div id="upload-box">
+      <span class="filter-label">【データ追加（Excel）】</span>
+      <input type="file" id="excel-file" accept=".xlsx">
+      <button id="btn-upload">Excelから追加</button>
+      <span id="upload-msg"></span>
+    </div>
+  </div>
+
+  <!-- 右：候補 + 詳細 -->
+  <div id="right-panel">
+
+    <div id="candidates-area">
+      <h3 id="candidates-title">候補型式（本体価格の安い順）</h3>
+      <div id="candidates-list">
+        <span id="no-result">条件を選択すると候補が表示されます</span>
+      </div>
+    </div>
+
+    <div id="detail-area">
+      <div id="placeholder">← 型式を選択すると詳細情報が表示されます</div>
+      <div id="detail-content" style="display:none">
+        <div id="model-title"></div>
+        <table class="spec-sheet" id="spec-sheet"></table>
+
+        <div id="add-item-box">
+          <span class="box-label">項目を追加（いま表示中の条件の個体に登録されます）</span>
+          <input id="new-col-name" placeholder="項目名（例：納期）">
+          <input id="new-col-value" placeholder="値（例：2週間）">
+          <button id="btn-add-col">登録</button>
+          <span id="add-col-msg"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="action-btns">
+      <button class="action-btn" id="btn-catalog" disabled style="display:none;">カタログ表示</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const selectors = {
+  marker:   document.getElementById("f-marker"),
+  poles:   document.getElementById("f-poles"),
+  frame:   document.getElementById("f-frame"),
+  trip:    document.getElementById("f-trip"),
+  voltage: document.getElementById("f-voltage"),
+  cap:     document.getElementById("f-capacity"),
+  conn:    document.getElementById("f-conn"),
+  acc:     document.getElementById("f-acc"),
+};
+
+let selectedModel = null;
+
+// 左パネルの絞り込み条件をまとめて詰める（検索・詳細・項目登録で同じ組を使う）
+// targetはURLSearchParamsでもFormDataでもよい（どちらも.set()を持つ）
+function setConds(target) {
+  if (selectors.poles.value)   target.set("poles",           selectors.poles.value);
+  if (selectors.frame.value)   target.set("frame_af",        selectors.frame.value);
+  if (selectors.trip.value)    target.set("trip_at",         selectors.trip.value);
+  if (selectors.voltage.value) target.set("voltage",         selectors.voltage.value);
+  if (selectors.conn.value)    target.set("connection_type", selectors.conn.value);
+  if (selectors.acc.value)     target.set("accessory",       selectors.acc.value);
+  return target;
+}
+
+// --- 選択肢の初期ロード ---
+async function loadOptions() {
+  const res = await fetch("/api/options");
+  const opt = await res.json();
+
+  const fill = (sel, arr) => {
+    const kept = sel.value;               // 再読込時も選択中の値を保つ
+    sel.length = 1;                       // 先頭の「すべて」だけ残して入れ直す
+    arr.forEach(v => {
+      const o = document.createElement("option");
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    });
+    sel.value = kept;
+    if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+  };
+
+  fill(selectors.marker,   opt.markers);
+  fill(selectors.poles,   opt.poles);
+  fill(selectors.frame,   opt.frames);
+  fill(selectors.trip,    opt.trips);
+  fill(selectors.voltage, opt.voltages);
+  fill(selectors.conn,    opt.connections);
+  fill(selectors.acc,     opt.accessories);
+
+  renderTypeTabs(opt.device_types);
+}
+
+// いま選択中の機器種別タブ（""＝すべて）
+let deviceType = "";
+
+// --- 機器種別タブ（DBにあるdevice_typeの種類ぶん作る。新種別が増えたらタブも増える） ---
+function renderTypeTabs(types) {
+  const box = document.getElementById("type-tabs");
+  box.innerHTML = "";
+  ["", ...types].forEach(t => {           // 先頭は「すべて」タブ
+    const tab = document.createElement("div");
+    tab.className = "tab type-tab";
+    tab.textContent = t || "すべて";
+    tab.dataset.type = t;
+    tab.addEventListener("click", () => {
+      deviceType = t;
+      doSearch();
+    });
+    box.appendChild(tab);
+  });
+  syncTypeTabs();
+}
+
+// 選択中の機器種別に合わせてタブの色を切り替える
+function syncTypeTabs() {
+  document.querySelectorAll(".type-tab").forEach(t =>
+    t.classList.toggle("active", t.dataset.type === deviceType));
+}
+
+// --- 検索実行 ---
+async function doSearch() {
+  syncTypeTabs();
+  const params = setConds(new URLSearchParams());
+  if (deviceType)            params.set("device_type", deviceType);
+  if (selectors.marker.value) params.set("marker",       selectors.marker.value);
+  if (selectors.cap.value)   params.set("capacity",    selectors.cap.value);
+
+  const res  = await fetch("/api/search?" + params);
+  const rows = await res.json();
+  renderCandidates(rows);
+}
+
+// --- 候補カードの描画 ---
+function renderCandidates(rows) {
+  const list = document.getElementById("candidates-list");
+  const title = document.getElementById("candidates-title");
+  list.innerHTML = "";
+
+  if (rows.length === 0) {
+    list.innerHTML = '<span id="no-result">該当する型式がありません</span>';
+    title.textContent = "候補型式（0件）";
+    return;
+  }
+
+  title.textContent = `候補型式（${rows.length}件 — 本体価格の安い順）`;
+
+  rows.forEach(r => {
+    const card = document.createElement("div");
+    card.className = "candidate-card" + (r.model_name === selectedModel ? " selected" : "");
+    card.textContent = r.model_name;//カードの中身を設定:
+    card.addEventListener("click", () => selectModel(r.model_name, card));//addEventListener（クリックされたときに）selectmodel()を呼ぶ機能を付ける
+    list.appendChild(card);//カードを画面に追加
+  });
+}
+
+// --- 型式選択 → 詳細表示 ---
+async function selectModel(name, card) {
+  selectedModel = name;
+  document.querySelectorAll(".candidate-card").forEach(c => c.classList.remove("selected"));
+  card.classList.add("selected");
+
+  await refreshDetail();
+
+  document.getElementById("btn-catalog").disabled = false;
+}
+
+// いまの選択条件で詳細を取得し直す（項目登録後の再表示にも使う）
+async function refreshDetail() {
+  if (!selectedModel) return;
+
+  // 左パネルで絞り込んだ条件をそのまま詳細に反映
+  const p = setConds(new URLSearchParams());
+
+  const res  = await fetch(`/api/detail/${encodeURIComponent(selectedModel)}?${p}`);
+  const data = await res.json();
+  renderDetail(selectedModel, data);
+}
+
+// --- 詳細スペックシートの描画（仕様書1ページ目の項目順）---
+function renderDetail(name, d) {
+  document.getElementById("placeholder").style.display = "none";
+  document.getElementById("detail-content").style.display = "block";
+
+  const poles = selectors.poles.value;
+  document.getElementById("model-title").textContent =
+    `型式：${name}` + (poles ? `　${poles}P` : "");
+
+  const b = d.basic[0] || {};
+  const uniq = arr => [...new Set(arr)];
+  // 極数・フレーム未指定で複数バリエーションが残る場合は行頭に極数/AFを付ける
+  const multi = d.prices.length > 1;
+
+  const caps = selectors.voltage.value
+    ? d.capacities.map(c => `${c.capacity ?? "—"}kA　at　${c.voltage}`)
+    : d.capacities.map(c => `${c.voltage}：${c.capacity ?? "—"}kA`);
+
+  const accs   = d.accessories.map(a => (a.options ?? "") + (a.notes ? `（${a.notes}）` : ""));
+  const covers = d.covers.map(c => `${c.connection_type}：${c.cover_type ?? "—"}`);
+  const dims   = d.dimensions.map(x =>
+    (multi ? `${x.poles}P　` : "") + `縦：${x.dim_l ?? "—"}　横：${x.dim_w ?? "—"}　高さ：${x.dim_h ?? "—"}`);
+  const weights = uniq(d.prices.map(p =>
+    (multi ? `${p.poles}P／${p.frame_af}　` : "") + `${p.weight ?? "—"}kg`));
+  const hlocks  = d.handle_locks.map(h => (h.handle_lock ?? "—") + (h.handle_notes ? `（${h.handle_notes}）` : ""));
+  const handles = uniq(d.dimensions.map(x => x.handle).filter(v => v != null));
+  const prices  = d.prices.map(p =>
+    (multi ? `${p.poles}P／${p.frame_af}　` : "") + `¥${p.price?.toLocaleString() ?? "—"}`);
+
+  const rows = [
+    ["定格遮断容量kA", caps],
+    ["内部付属装置",   accs],
+    ["カバー",         covers],
+    ["外形寸法mm",     dims],
+    ["重量Kg",         weights],
+    ["逆接続",         b.reverse_connection],
+    ["適合圧着端子",   b.terminal],
+    ["ロックカバー",   b.lock_cover],
+    ["取っ手ロック装置", hlocks],
+    ["操作とって",     handles],
+    ["本体価格",       prices],
+  ];
+
+  // 追加登録された項目。この条件で値がある項目だけ表示する
+  Object.entries(d.extra || {}).forEach(([k, v]) => rows.push([k, v]));
+
+  document.getElementById("spec-sheet").innerHTML = rows.map(([label, val]) => {
+    const v = Array.isArray(val) ? (val.length ? val.join("<br>") : "—") : (val ?? "—");
+    return `<tr><th>【${label}】</th><td>${v}</td></tr>`;
+  }).join("");
+}
+
+// --- イベント登録 ---
+Object.values(selectors).forEach(el => {
+  el.addEventListener("change", doSearch);
+  el.addEventListener("input",  doSearch);
+});
+
+// --- 項目の追加登録 ---
+document.getElementById("btn-add-col").addEventListener("click", async () => {
+  const name  = document.getElementById("new-col-name").value.trim();
+  const value = document.getElementById("new-col-value").value;
+  const msg   = document.getElementById("add-col-msg");
+
+  if (!selectedModel) { msg.textContent = "先に型式を選択してください"; return; }
+  if (!name)          { msg.textContent = "項目名を入力してください";   return; }
+
+  // いま表示中の個体＝型式＋左パネルの絞り込み条件
+  const fd = setConds(new FormData());
+  fd.set("model_name", selectedModel);
+  fd.set("new_column", name);
+  fd.set("new_column_value", value);
+
+const res = await fetch("/api/new_data", {
+  method: "POST",
+  body: fd
+});
+
+const responseText = await res.text();
+
+let j;
+
+try {
+  j = JSON.parse(responseText);
+} catch (error) {
+  console.error("サーバーから返された内容:", responseText);
+
+  throw new Error(
+    `サーバー側でエラーが発生しました（HTTP ${res.status}）`
+  );
+}
+  
+  msg.textContent = j.ok ? j.message : (j.error || "登録に失敗しました");
+  if (j.ok) {
+    document.getElementById("new-col-name").value = "";
+    document.getElementById("new-col-value").value = "";
+    refreshDetail();  // 登録した項目をすぐ画面に反映
+  }
+});
+
+// --- Excelファイルからのデータ追加 ---
+document.getElementById("btn-upload").addEventListener("click", async () => {
+  const input = document.getElementById("excel-file");
+  const msg = document.getElementById("upload-msg");
+  const button = document.getElementById("btn-upload");
+
+  // ファイルが選択されているか確認
+  if (!input.files.length) {
+    msg.textContent = "ファイルを選択してください";
+    return;
+  }
+
+  const file = input.files[0];
+
+  // .xlsxファイルだけ許可
+  if (!file.name.toLowerCase().endsWith(".xlsx")) {
+    msg.textContent = ".xlsx形式のExcelファイルを選択してください";
+    input.value = "";
+    return;
+  }
+
+  const fd = new FormData();
+  fd.set("excel_file", file);
+
+  msg.textContent = "取り込み中…";
+  button.disabled = true;
+  button.textContent = "取り込み中…";
+
+  try {
+    const res = await fetch("/api/new_data", {
+      method: "POST",
+      body: fd
+    });
+
+    const j = await res.json();
+
+    if (!res.ok || !j.ok) {
+      throw new Error(j.error || "取り込みに失敗しました");
+    }
+
+    msg.textContent = j.message;
+    input.value = "";
+
+    // 新しいデータを画面に反映
+    await loadOptions();
+    await doSearch();
+
+  } catch (error) {
+    console.error(error);
+    msg.textContent = error.message || "取り込みに失敗しました";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Excelから追加";
+  }
+});
+
+document.getElementById("close-btn").addEventListener("click", () => window.close());
+
+loadOptions().then(doSearch);
+</script>
+</body>
+</html>
