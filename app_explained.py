@@ -298,7 +298,8 @@ def detail(model):
 
     # Sheet2: 電圧で絞り込み
     p2_w, p2_p = ["model_name=?"], [model]
-    if voltage: p2_w.append("voltage=?"); p2_p.append(voltage)
+    if voltage: 
+        p2_w.append("voltage=?"); p2_p.append(voltage)
     caps = query(f"SELECT voltage, capacity FROM Sheet2 WHERE {' AND '.join(p2_w)} ORDER BY voltage", p2_p)
 
     # Sheet4: 極数で絞り込み
