@@ -2,3 +2,12 @@
 __pycache__/
 *.pyc
 .env
+# データベース
+*.db
+*.sqlite
+*.sqlite3
+
+# Excelファイル
+*.xlsx
+*.xls
+*.xlsm
