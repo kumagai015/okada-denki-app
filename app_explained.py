@@ -306,32 +306,40 @@ def detail(model):
     p4_w, p4_p = ["model_name=?"], [model]
 # f文字列の中に入れているのは、プログラム側で作った条件文です。
 # ユーザーが指定した値はp2_pとして ? に渡している点が重要です。
-    if poles: p4_w.append("poles=?"); p4_p.append(poles)
+    if poles: 
+        p4_w.append("poles=?"); p4_p.append(poles)
     dims = query(f"SELECT poles, dim_l, dim_w, dim_h, handle FROM Sheet4 WHERE {' AND '.join(p4_w)} ORDER BY poles", p4_p)
 
     # Sheet5: 極数・フレームで絞り込み
     p5_w, p5_p = ["model_name=?"], [model]
-    if poles: p5_w.append("poles=?");    p5_p.append(poles)
-    if frame: p5_w.append("frame_af=?"); p5_p.append(frame)
+    if poles: 
+        p5_w.append("poles=?");    p5_p.append(poles)
+    if frame: 
+        p5_w.append("frame_af=?"); p5_p.append(frame)
     prices = query(f"SELECT poles, frame_af, price, weight FROM Sheet5 WHERE {' AND '.join(p5_w)} ORDER BY price", p5_p)
 
     # Sheet6: 極数・接続方式で絞り込み
     p6_w, p6_p = ["model_name=?"], [model]
-    if poles:  p6_w.append("poles=?");            p6_p.append(poles)
-    if conn_t: p6_w.append("connection_type=?");  p6_p.append(conn_t)
+    if poles:  
+        p6_w.append("poles=?");            p6_p.append(poles)
+    if conn_t: 
+        p6_w.append("connection_type=?");  p6_p.append(conn_t)
     covers = query(f"SELECT poles, connection_type, cover_type FROM Sheet6 WHERE {' AND '.join(p6_w)} ORDER BY poles", p6_p)
 
     hlocks = query("SELECT handle_lock, handle_notes FROM Sheet7 WHERE model_name=?", (model,))
 
     # Sheet8: トリップ電流で絞り込み
     p8_w, p8_p = ["model_name=?"], [model]
-    if trip: p8_w.append("trip_at=?"); p8_p.append(trip)
+    if trip: 
+        p8_w.append("trip_at=?"); p8_p.append(trip)
     trips = query(f"SELECT frame_af, trip_at FROM Sheet8 WHERE {' AND '.join(p8_w)} ORDER BY trip_at", p8_p)
 
     # Sheet3: 極数・付属装置で絞り込み（poles空欄の行は全極数対応なので常に含める）
     p3_w, p3_p = ["model_name=?", "options IS NOT NULL"], [model]
-    if poles: p3_w.append("(poles IS NULL OR poles=?)"); p3_p.append(poles)
-    if acc:   p3_w.append("options=?"); p3_p.append(acc)
+    if poles: 
+        p3_w.append("(poles IS NULL OR poles=?)"); p3_p.append(poles)
+    if acc:  
+        p3_w.append("options=?"); p3_p.append(acc)
     accs = query(f"SELECT options, poles, notes FROM Sheet3 WHERE {' AND '.join(p3_w)}", p3_p)
 
     # extra_info: 登録済みの追加項目。
